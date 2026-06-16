@@ -6,14 +6,17 @@ from langgraph.graph import StateGraph, END
 from langchain_groq import ChatGroq
 from langchain_core.messages import HumanMessage, SystemMessage
 
-GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
-
-llm = ChatGroq(
-    model="llama-3.3-70b-versatile",
-    api_key=GROQ_API_KEY,
-    temperature=0.3,
-    max_tokens=4096,
-)
+def get_llm():
+    """Create LLM at call time so it always picks up the current GROQ_API_KEY."""
+    api_key = os.environ.get("GROQ_API_KEY", "")
+    if not api_key:
+        raise ValueError("GROQ_API_KEY environment variable is not set")
+    return ChatGroq(
+        model="llama-3.3-70b-versatile",
+        api_key=api_key,
+        temperature=0.3,
+        max_tokens=4096,
+    )
 
 class AgentStep(TypedDict):
     agent: str
@@ -91,7 +94,8 @@ def extract_json_from_response(text: str) -> str:
 def planner_node(state: ProjectState) -> ProjectState:
     """Planner agent: analyzes the user request and creates a high-level project plan."""
     prompt = state["prompt"]
-    
+    llm = get_llm()
+
     system_prompt = """You are a senior software architect. Your job is to analyze a user's project request and create a concise, actionable project plan.
 
 Output a JSON object with exactly these fields:
@@ -149,6 +153,7 @@ def architect_node(state: ProjectState) -> ProjectState:
     prompt = state["prompt"]
     plan = state["plan"]
     project_name = state["project_name"]
+    llm = get_llm()
 
     system_prompt = """You are a software architect. Given a project plan, define the exact files that need to be created.
 
@@ -220,6 +225,7 @@ def coder_node(state: ProjectState) -> ProjectState:
     plan = state["plan"]
     project_name = state["project_name"]
     file_tasks = state["file_tasks"]
+    llm = get_llm()
 
     system_prompt = """You are an expert software developer. Generate complete, working code for a file.
 
