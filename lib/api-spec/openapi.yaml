@@ -1,15 +1,16 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AI Coding Assistant API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: agent
+    description: Multi-agent coding assistant operations
 paths:
   /healthz:
     get:
@@ -24,6 +25,98 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /agent/generate:
+    post:
+      operationId: generateProject
+      tags: [agent]
+      summary: Generate a coding project
+      description: Takes a natural language prompt and runs the multi-agent pipeline to generate a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateInput"
+      responses:
+        "200":
+          description: Generation started, returns job id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /agent/jobs/{jobId}:
+    get:
+      operationId: getJobStatus
+      tags: [agent]
+      summary: Get job status and progress
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Job status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobStatus"
+        "404":
+          description: Job not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /agent/jobs/{jobId}/download:
+    get:
+      operationId: downloadProject
+      tags: [agent]
+      summary: Download the generated project as a zip
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Zip file
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Job not found or not complete
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /agent/examples:
+    get:
+      operationId: getExamples
+      tags: [agent]
+      summary: Get example prompts
+      description: Returns a list of example project prompts to inspire users
+      responses:
+        "200":
+          description: List of examples
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExampleList"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +127,117 @@ components:
       required:
         - status
 
+    GenerateInput:
+      type: object
+      required:
+        - prompt
+      properties:
+        prompt:
+          type: string
+          minLength: 5
+          description: Natural language description of the project to build
+
+    GenerateResponse:
+      type: object
+      required:
+        - jobId
+        - status
+      properties:
+        jobId:
+          type: string
+        status:
+          type: string
+
+    AgentStep:
+      type: object
+      required:
+        - agent
+        - status
+        - message
+      properties:
+        agent:
+          type: string
+          description: "planner | architect | coder"
+        status:
+          type: string
+          description: "pending | running | done | error"
+        message:
+          type: string
+        detail:
+          type: ["string", "null"]
+
+    GeneratedFile:
+      type: object
+      required:
+        - path
+        - content
+      properties:
+        path:
+          type: string
+        content:
+          type: string
+        language:
+          type: ["string", "null"]
+
+    JobStatus:
+      type: object
+      required:
+        - jobId
+        - status
+        - steps
+        - files
+        - prompt
+      properties:
+        jobId:
+          type: string
+        status:
+          type: string
+          description: "pending | running | done | error"
+        prompt:
+          type: string
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentStep"
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/GeneratedFile"
+        error:
+          type: ["string", "null"]
+        projectName:
+          type: ["string", "null"]
+        projectDescription:
+          type: ["string", "null"]
+
+    ExamplePrompt:
+      type: object
+      required:
+        - title
+        - prompt
+        - category
+      properties:
+        title:
+          type: string
+        prompt:
+          type: string
+        category:
+          type: string
+
+    ExampleList:
+      type: object
+      required:
+        - examples
+      properties:
+        examples:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExamplePrompt"
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
