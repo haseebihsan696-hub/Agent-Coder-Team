@@ -9,10 +9,10 @@ from langchain_core.messages import HumanMessage, SystemMessage
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
 
 llm = ChatGroq(
-    model="qwen-qwq-32b",
+    model="llama-3.3-70b-versatile",
     api_key=GROQ_API_KEY,
     temperature=0.3,
-    max_tokens=8192,
+    max_tokens=4096,
 )
 
 class AgentStep(TypedDict):

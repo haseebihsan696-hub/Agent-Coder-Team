@@ -4,6 +4,7 @@ import { CheckCircle2, CircleDashed, Loader2, XCircle, BrainCircuit, HardHat, Co
 
 interface AgentPipelineProps {
   steps: AgentStep[];
+  isConnecting?: boolean;
 }
 
 export function AgentPipeline({ steps }: AgentPipelineProps) {
